@@ -15,17 +15,25 @@ static const char INDEX_HTML[] PROGMEM = R"HTML(<!DOCTYPE html>
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <title>Steh auf</title>
+<script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{
   --bg:#f2f2f7;--group:#fff;--label:#000;--label2:rgba(60,60,67,.6);--label3:rgba(60,60,67,.3);
   --sep:rgba(60,60,67,.29);--fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.2);
   --blue:#007aff;--green:#34c759;--orange:#ff9500;--red:#ff3b30;--pink:#ff2d55;
 }
-@media (prefers-color-scheme:dark){:root{
+:root[data-theme=dark]{
+  --bg:#000;--group:#1c1c1e;--label:#fff;--label2:rgba(235,235,245,.6);--label3:rgba(235,235,245,.3);
+  --sep:rgba(84,84,88,.6);--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.32);
+  --blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--pink:#ff375f;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   --bg:#000;--group:#1c1c1e;--label:#fff;--label2:rgba(235,235,245,.6);--label3:rgba(235,235,245,.3);
   --sep:rgba(84,84,88,.6);--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.32);
   --blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--pink:#ff375f;
 }}
+:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light]{color-scheme:light}
+[hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--label);
@@ -93,6 +101,15 @@ input.wide{text-align:left;flex:1;width:auto}
 @keyframes r{to{transform:rotate(360deg)}}
 .banner{background:var(--group);border-radius:12px;padding:12px 16px;margin-top:12px;font-size:15px;letter-spacing:-.24px;display:flex;gap:10px;align-items:center}
 .banner .ic{color:var(--orange);font-size:20px}
+
+/* iOS switch */
+.sw{position:relative;width:51px;height:31px;flex-shrink:0}
+.sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;border-radius:16px;background:var(--fill2);transition:background .2s}
+.sw span::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;
+  box-shadow:0 3px 8px rgba(0,0,0,.15),0 3px 1px rgba(0,0,0,.06);transition:transform .2s}
+.sw input:checked+span{background:var(--green)}
+.sw input:checked+span::after{transform:translateX(20px)}
 
 /* HUD */
 .hud{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,8px);
@@ -174,6 +191,7 @@ input.wide{text-align:left;flex:1;width:auto}
 <section class="sec">
   <h2>Einstellungen</h2>
   <div class="list">
+    <div class="row"><div class="t">Dunkelmodus</div><label class="sw"><input type="checkbox" id="dark" role="switch" aria-label="Dunkelmodus"><span></span></label></div>
     <div class="row"><div class="t">Warnzeit vor Webhook-Fahrt</div><input id="warn" type="number" inputmode="decimal" min="0" max="15" step="0.5"><span class="unit">s</span></div>
     <div class="row"><div class="t">Anzeige am Bedienteil</div><input id="cal" type="number" inputmode="decimal" step="0.1" placeholder="–"><span class="unit">cm</span></div>
   </div>
@@ -250,6 +268,14 @@ for(const dir of ['up','down']){
 }
 window.addEventListener('blur',jogEnd);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)jogEnd()});
+
+const mq=matchMedia('(prefers-color-scheme: dark)');
+function isDark(){const t=document.documentElement.dataset.theme;return t?t=='dark':mq.matches}
+function syncTheme(){const d=isDark();$('dark').checked=d;
+  document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=d?'#000000':'#f2f2f7';m.removeAttribute('media')})}
+$('dark').addEventListener('change',()=>{const t=$('dark').checked?'dark':'light';document.documentElement.dataset.theme=t;
+  try{localStorage.setItem('theme',t)}catch(e){}syncTheme()});
+mq.addEventListener('change',syncTheme);syncTheme();
 
 $('stop').onclick=()=>api('/api/stop');
 $('go').onclick=()=>{const v=parseFloat($('cm').value.replace(',','.'));if(!v)return hud('Höhe eingeben');$('cm').blur();api('/api/goto?cm='+v)};

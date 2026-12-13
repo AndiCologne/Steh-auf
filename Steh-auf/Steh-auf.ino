@@ -17,7 +17,7 @@
 #include "secrets.h"
 #include "web.h"
 
-#define FW_VERSION "1.2"
+#define FW_VERSION "1.3"
 #define HOSTNAME   "steh-auf"
 #define LED_PIN    48
 #define BOOT_PIN   0
