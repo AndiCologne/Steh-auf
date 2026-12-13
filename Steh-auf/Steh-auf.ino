@@ -22,7 +22,6 @@
 #define LED_PIN    48
 #define BOOT_PIN   0
 #define BUZZER_PIN 4      // passive piezo buzzer (other leg to GND)
-#define BUZZER_HZ  2700   // near typical piezo resonance = loudest
 
 // ---------- Linak DPG GATT ----------
 static BLEUUID SVC_CONTROL("99fa0001-338a-1024-8a49-009c0215f78a");
@@ -51,8 +50,10 @@ String hookSecret;
 int pos1 = 0, pos2 = 0;   // stored positions in mm (0 = unset)
 int offsetMm10 = 0;       // height of the lowest position, in 0.1 mm
 bool offsetManual = false;
+int beepHz = 3500;         // buzzer tone, loudest near the piezo resonance
 bool beepOn = true;        // buzzer during the warning phase
 volatile uint32_t testBeepUntil = 0;
+volatile int testHz = 0;    // != 0: test tone overrides beepHz
 int warnMs = 3000;        // warning time before a webhook move
 
 // ---------- desk state (written from BLE task, read everywhere) ----------
@@ -140,11 +141,12 @@ uint16_t mmToRaw(int mm) {
 void led(uint8_t r, uint8_t g, uint8_t b) { rgbLedWrite(LED_PIN, r, g, b); }
 
 // ---------- Buzzer: driven from ledTask, so beeps stay in sync with the LED ----------
-bool buzzerIsOn = false;
+int buzzerHz = 0;
 void buzzer(bool on) {
-  if (on == buzzerIsOn) return;
-  buzzerIsOn = on;
-  ledcWriteTone(BUZZER_PIN, on ? BUZZER_HZ : 0);
+  int hz = on ? (testHz ? testHz : beepHz) : 0;
+  if (hz == buzzerHz) return;
+  buzzerHz = hz;
+  ledcWriteTone(BUZZER_PIN, hz);
 }
 
 // Called on every state change (hook for further sounds).
@@ -460,7 +462,7 @@ String statusJson() {
   j += ",\"offsetManual\":" + String(offsetManual ? "true" : "false");
   j += ",\"minMm\":" + String(effOffset() / 10);
   j += ",\"warnMs\":" + String(warnMs);
-  j += ",\"beep\":" + String(beepOn ? "true" : "false");
+  j += ",\"beep\":" + String(beepOn ? "true" : "false") + ",\"beepHz\":" + String(beepHz);
   j += ",\"secret\":\"" + hookSecret + "\"";
   j += ",\"pair\":" + String((int)pairState) + ",\"pairAddr\":\"" + pairAddr + "\"";
   j += ",\"ip\":\"" + WiFi.localIP().toString() + "\",\"rssi\":" + String(WiFi.RSSI());
@@ -538,7 +540,9 @@ void setupWeb() {
     sendOk(r, "Position " + String(slot) + " = " + cmStr(mm) + " cm");
   });
   server.on("/api/beep", HTTP_ANY, [](AsyncWebServerRequest *r) {
-    testBeepUntil = millis() + 400;
+    int hz = argInt(r, "hz", 0);
+    testHz = hz ? constrain(hz, 200, 8000) : 0;
+    testBeepUntil = millis() + constrain(argInt(r, "ms", 400), 50, 3000);
     sendOk(r, "Piep");
   });
   server.on("/api/settings", HTTP_ANY, [](AsyncWebServerRequest *r) {
@@ -546,6 +550,7 @@ void setupWeb() {
       warnMs = constrain(argInt(r, "warn", 3000), 0, 15000);
       prefs.putInt("warn", warnMs);
     }
+    if (argInt(r, "beephz", 0)) { beepHz = constrain(argInt(r, "beephz", 3500), 200, 8000); prefs.putInt("beepHz", beepHz); }
     String bp = argStr(r, "beep");
     if (bp.length()) { beepOn = bp == "1"; prefs.putBool("beep", beepOn); }
     // Calibration: the panel currently shows <cal> cm.
@@ -631,7 +636,7 @@ void setup() {
   Serial.println("\n=== Steh auf " FW_VERSION " ===");
   pinMode(BOOT_PIN, INPUT_PULLUP);
   led(0, 0, 30);
-  ledcAttach(BUZZER_PIN, BUZZER_HZ, 10);
+  ledcAttach(BUZZER_PIN, 2700, 10);
   ledcWriteTone(BUZZER_PIN, 0);
   xTaskCreatePinnedToCore(ledTask, "led", 2048, nullptr, 1, nullptr, 1);
 
@@ -644,6 +649,7 @@ void setup() {
   offsetManual = prefs.getBool("offMan", false);
   warnMs = prefs.getInt("warn", 3000);
   beepOn = prefs.getBool("beep", true);
+  beepHz = prefs.getInt("beepHz", 3500);
   hookSecret = prefs.getString("secret", "");
   if (hookSecret.length() < 8) { hookSecret = newSecret(); prefs.putString("secret", hookSecret); }
 
