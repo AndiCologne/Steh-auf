@@ -17,7 +17,7 @@
 #include "secrets.h"
 #include "web.h"
 
-#define FW_VERSION "1.3"
+#define FW_VERSION "1.4"
 #define HOSTNAME   "steh-auf"
 #define LED_PIN    48
 #define BOOT_PIN   0
@@ -114,6 +114,13 @@ uint32_t connectFails = 0;
 // =====================================================================
 // Height conversion
 // =====================================================================
+// "112,0" (German decimal comma) from millimetres.
+String cmStr(int mm) {
+  String s = String(mm / 10.0, 1);
+  s.replace('.', ',');
+  return s;
+}
+
 int effOffset() { return offsetManual || dpgOffset < 0 ? offsetMm10 : dpgOffset; }
 int heightMm() { return (rawHeight + effOffset()) / 10; }
 uint16_t mmToRaw(int mm) {
@@ -328,7 +335,7 @@ void startMove(int mm) {
   writeChr(chControl, CMD_STOP, sizeof(CMD_STOP));
   lastTargetWrite = 0;
   stallSince = 0;
-  setState(MOVING, "fahre auf " + String(mm / 10.0, 1) + " cm");
+  setState(MOVING, "fahre auf " + cmStr(mm) + " cm");
 }
 
 int pendingMm = 0;
@@ -343,7 +350,7 @@ void handleRequests() {
     case REQ_GOTO: startMove(reqMm); break;
     case REQ_GOTO_WARN:
       pendingMm = reqMm;
-      setState(WARN, "Achtung, Tisch fährt gleich auf " + String(pendingMm / 10.0, 1) + " cm");
+      setState(WARN, "Achtung, Tisch fährt gleich auf " + cmStr(pendingMm) + " cm");
       break;
     case REQ_JOG_UP:
     case REQ_JOG_DOWN:
@@ -386,7 +393,7 @@ void motionLoop() {
       bool still = rawSpeed == 0;
       if (abs(diff) <= 30 && still && now - stateSince > 800) {   // within 3 mm and stopped
         writeChr(chControl, CMD_STOP, sizeof(CMD_STOP));
-        setState(ARRIVED, "angekommen: " + String(heightMm() / 10.0, 1) + " cm");
+        setState(ARRIVED, "angekommen: " + cmStr(heightMm()) + " cm");
         break;
       }
       // The desk stops by itself on an obstacle. Never push again: abort.
@@ -394,7 +401,7 @@ void motionLoop() {
         if (!stallSince) stallSince = now;
         if (now - stallSince > 1200) {
           writeChr(chControl, CMD_STOP, sizeof(CMD_STOP));
-          setState(ERROR_STATE, "Tisch hat angehalten (Hindernis oder Endlage) bei " + String(heightMm() / 10.0, 1) + " cm");
+          setState(ERROR_STATE, "Tisch hat angehalten (Hindernis oder Endlage) bei " + cmStr(heightMm()) + " cm");
         }
       } else {
         stallSince = 0;
@@ -482,7 +489,7 @@ void hookGoto(AsyncWebServerRequest *r, int mm, const char *label) {
   if (!bleConnected) { sendErr(r, 503, "Tisch nicht verbunden"); return; }
   reqMm = mm;
   req = REQ_GOTO_WARN;
-  sendOk(r, String(label) + ": " + String(mm / 10.0, 1) + " cm");
+  sendOk(r, String(label) + ": " + cmStr(mm) + " cm");
 }
 
 void setupWeb() {
@@ -514,7 +521,7 @@ void setupWeb() {
     if (mm < 300 || mm > 1600) { sendErr(r, 400, "Höhe ungültig"); return; }
     if (slot == 1) { pos1 = mm; prefs.putInt("pos1", mm); }
     else { pos2 = mm; prefs.putInt("pos2", mm); }
-    sendOk(r, "Position " + String(slot) + " = " + String(mm / 10.0, 1) + " cm");
+    sendOk(r, "Position " + String(slot) + " = " + cmStr(mm) + " cm");
   });
   server.on("/api/settings", HTTP_ANY, [](AsyncWebServerRequest *r) {
     if (r->hasParam("warn") || r->hasParam("warn", true)) {
