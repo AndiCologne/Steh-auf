@@ -91,7 +91,7 @@ button:disabled{opacity:.35}
 input{font:inherit;letter-spacing:inherit;color:var(--label);background:none;border:0;outline:none;text-align:right;width:110px;min-width:0;padding:8px 0}
 input::placeholder{color:var(--label3)}
 input.wide{text-align:left;flex:1;width:auto}
-.unit{color:var(--label2)}
+.unit{color:var(--label2)}.unit.act{color:var(--blue);cursor:pointer;margin-right:12px}
 .pos b{font-weight:400}
 .pos .val{font:600 22px/1.1 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .btns{display:flex;gap:8px;flex-shrink:0}
@@ -192,6 +192,7 @@ input.wide{text-align:left;flex:1;width:auto}
   <h2>Einstellungen</h2>
   <div class="list">
     <div class="row"><div class="t">Dunkelmodus</div><label class="sw"><input type="checkbox" id="dark" role="switch" aria-label="Dunkelmodus"><span></span></label></div>
+    <div class="row"><div class="t">Warnton vor Webhook-Fahrt</div><span class="unit act" id="beeptest" role="button">Test</span><label class="sw"><input type="checkbox" id="beep" role="switch" aria-label="Warnton"><span></span></label></div>
     <div class="row"><div class="t">Warnzeit vor Webhook-Fahrt</div><input id="warn" type="number" inputmode="decimal" min="0" max="15" step="0.5"><span class="unit">s</span></div>
     <div class="row"><div class="t">Anzeige am Bedienteil</div><input id="cal" type="number" inputmode="decimal" step="0.1" placeholder="–"><span class="unit">cm</span></div>
   </div>
@@ -236,6 +237,7 @@ async function poll(){
     $('pdesk').textContent=S.paired?(S.desk||'Tisch'):'keins';
     $('pstat').textContent=S.connected?'Verbunden':S.paired?'Getrennt':'–';
     $('pstat').style.color=S.connected?'var(--green)':'';
+    $('beep').checked=!!S.beep;
     if(document.activeElement!==$('warn'))$('warn').value=S.warnMs/1000;
     $('calinfo').textContent='Tiefste Stellung '+cm(S.offset/10)+' cm '+(S.offsetManual?'(manuell kalibriert)':S.dpgOffset>=0?'(vom Tisch gemeldet)':'(Schätzwert)')+'. Nur nötig, wenn die Höhe hier nicht mit dem Bedienteil übereinstimmt.';
     $('ver').textContent=S.version;$('ip').textContent=S.ip;$('wifi').textContent=S.rssi+' dBm';$('up2').textContent=dur(S.uptime);
@@ -286,6 +288,8 @@ document.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{if(!S.connect
 document.querySelectorAll('[data-copy]').forEach(r=>r.onclick=()=>{const t=$(r.dataset.copy).textContent;
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>hud('URL kopiert'),()=>{prompt('URL kopieren:',t)})});
 $('newsec').onclick=()=>{if(confirm('Neuen Schlüssel erzeugen?\nDie bisherigen Webhook-URLs funktionieren danach nicht mehr.'))api('/api/settings?newsecret=1').then(()=>hud('Neuer Schlüssel erzeugt'))};
+$('beep').addEventListener('change',()=>api('/api/settings?beep='+($('beep').checked?1:0),true).then(()=>hud('Gespeichert')));
+$('beeptest').addEventListener('click',()=>api('/api/beep',true));
 $('warn').addEventListener('change',()=>api('/api/settings?warn='+Math.round(parseFloat($('warn').value.replace(',','.'))*1000),true).then(()=>{$('warn').blur();hud('Gespeichert')}));
 $('cal').addEventListener('change',()=>{const v=$('cal').value.replace(',','.');if(!v)return;if(!confirm('Kalibrieren auf '+v.replace('.',',')+' cm?'))return;api('/api/settings?cal='+v,true).then(j=>{$('cal').value='';$('cal').blur();hud(j.ok?'Kalibriert':(j.msg||'Fehler'))})});
 $('reboot').onclick=()=>{if(confirm('ESP neu starten?'))api('/api/reboot').then(()=>hud('Startet neu …'))};
