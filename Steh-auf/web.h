@@ -1,155 +1,229 @@
 #pragma once
-// Web UI for Steh auf (single page, German).
+// Web UI for Steh auf (single page, German). Styled after Apple's Human Interface
+// Guidelines: system font, inset grouped lists, system colors, light/dark mode.
 
 static const char INDEX_HTML[] PROGMEM = R"HTML(<!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#14161a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Steh auf">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <title>Steh auf</title>
 <style>
-:root{--bg:#14161a;--card:#1e2127;--line:#2c3038;--txt:#e9ebef;--mut:#8c93a0;--acc:#f0a23b;--ok:#4cc27a;--err:#e5534b;--blue:#5b9cf0}
+:root{
+  --bg:#f2f2f7;--group:#fff;--label:#000;--label2:rgba(60,60,67,.6);--label3:rgba(60,60,67,.3);
+  --sep:rgba(60,60,67,.29);--fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.2);
+  --blue:#007aff;--green:#34c759;--orange:#ff9500;--red:#ff3b30;--pink:#ff2d55;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#000;--group:#1c1c1e;--label:#fff;--label2:rgba(235,235,245,.6);--label3:rgba(235,235,245,.3);
+  --sep:rgba(84,84,88,.6);--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.32);
+  --blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--pink:#ff375f;
+}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt)}
-main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
-h1{font-size:20px;margin:4px 0 14px;display:flex;align-items:center;gap:10px}
-h1 .dot{width:10px;height:10px;border-radius:50%;background:var(--err)}
-h1 .dot.on{background:var(--ok)}
-h1 small{font-weight:400;color:var(--mut);font-size:13px;margin-left:auto}
-h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 10px;font-weight:600}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
-.height{text-align:center;padding:8px 0 4px}
-.height .v{font-size:64px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.height .u{font-size:22px;color:var(--mut);margin-left:4px}
-.msg{text-align:center;color:var(--mut);min-height:22px;font-size:14px}
-.msg.warn{color:var(--err);font-weight:600}.msg.moving{color:var(--acc)}.msg.arrived{color:var(--ok)}.msg.error{color:var(--err)}
-.jog{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-button{font:inherit;border:0;border-radius:12px;padding:14px 12px;background:#2b3039;color:var(--txt);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-button:active,button.held{background:#3a404b}
-button.big{font-size:20px;padding:22px 12px;touch-action:none}
-button.pri{background:var(--acc);color:#1b1206;font-weight:600}
-button.stop{background:var(--err);color:#fff;font-weight:700;width:100%;margin-top:10px}
-button.sm{padding:9px 12px;font-size:14px}
-button:disabled{opacity:.4}
-.row{display:flex;gap:8px;align-items:center}
-input{font:inherit;background:#15181d;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:12px;width:100%;min-width:0}
-.pos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.pos .p{background:#171a1f;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
-.pos .p b{font-size:26px;font-variant-numeric:tabular-nums}
-.pos .p span{color:var(--mut);font-size:13px}
-.url{font:12px/1.4 ui-monospace,Menlo,monospace;background:#15181d;border:1px solid var(--line);border-radius:8px;padding:8px;word-break:break-all;margin:4px 0 8px;cursor:pointer}
-.mut{color:var(--mut);font-size:13px}
-details summary{cursor:pointer;color:var(--mut);font-size:14px;list-style:none}
-details summary::before{content:"▸ "}details[open] summary::before{content:"▾ "}
-.dev{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
-.dev:first-child{border-top:0}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2b3039;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
-.toast.on{opacity:1}
-.banner{background:#3a2a12;border:1px solid var(--acc);color:#ffd9a3;border-radius:12px;padding:12px;margin-bottom:14px;font-size:14px}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--label);
+  font:17px/1.29 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;letter-spacing:-.41px;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:600px;margin:0 auto;padding:0 16px 48px}
+
+/* Large title */
+header{padding:20px 4px 8px}
+h1{font:700 34px/41px -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:.37px;margin:0}
+.sub{display:flex;align-items:center;gap:6px;color:var(--label2);font-size:15px;letter-spacing:-.24px;margin-top:2px}
+.sub i{width:8px;height:8px;border-radius:50%;background:var(--label3);display:inline-block}
+.sub i.on{background:var(--green)}
+
+/* Hero */
+.hero{background:var(--group);border-radius:12px;padding:20px 16px 16px;margin:12px 0 0;text-align:center}
+.num{font:600 72px/1 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.num small{font-size:24px;font-weight:500;color:var(--label2);margin-left:4px;letter-spacing:0}
+.status{min-height:20px;margin-top:6px;font-size:15px;letter-spacing:-.24px;color:var(--label2)}
+.status.warn{color:var(--red);font-weight:600}.status.moving,.status.jog{color:var(--orange)}
+.status.arrived{color:var(--green)}.status.error{color:var(--red)}
+.jog{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+
+/* Buttons */
+button{font:inherit;letter-spacing:inherit;border:0;background:none;color:var(--blue);cursor:pointer;
+  user-select:none;-webkit-user-select:none;touch-action:manipulation;padding:0}
+button:disabled{opacity:.35}
+.btn{min-height:50px;border-radius:12px;font-weight:600;padding:0 16px;transition:transform .1s,opacity .1s}
+.btn:active,.btn.held{transform:scale(.97);opacity:.8}
+.tinted{background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue)}
+.filled{background:var(--blue);color:#fff}
+.destructive{background:var(--red);color:#fff}
+.jog .btn{min-height:76px;font-size:20px;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.jog .btn svg{width:26px;height:26px}
+.jog .btn.held{background:var(--orange);color:#fff;transform:none;opacity:1}
+.stop{width:100%;margin-top:12px}
+.hint{color:var(--label2);font-size:13px;letter-spacing:-.08px;margin-top:8px}
+.pill{min-height:30px;border-radius:15px;padding:0 14px;font-size:15px;font-weight:600;letter-spacing:-.24px;
+  background:var(--fill);color:var(--blue)}
+.pill.filled{background:var(--blue);color:#fff}
+
+/* Inset grouped list */
+.sec{margin-top:35px}
+.sec>h2{font-size:13px;font-weight:400;text-transform:uppercase;letter-spacing:-.08px;color:var(--label2);margin:0 16px 7px}
+.list{background:var(--group);border-radius:10px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 16px;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--sep)}
+.row .t{flex:1;min-width:0}
+.row .v{color:var(--label2);font-variant-numeric:tabular-nums}
+.row .d{color:var(--label2);font-size:13px;letter-spacing:-.08px;margin-top:1px}
+.row.action{color:var(--blue);cursor:pointer}
+.row.action:active{background:var(--fill)}
+.row.danger{color:var(--red)}
+.foot{color:var(--label2);font-size:13px;letter-spacing:-.08px;margin:7px 16px 0}
+input{font:inherit;letter-spacing:inherit;color:var(--label);background:none;border:0;outline:none;text-align:right;width:110px;min-width:0;padding:8px 0}
+input::placeholder{color:var(--label3)}
+input.wide{text-align:left;flex:1;width:auto}
+.unit{color:var(--label2)}
+.pos b{font-weight:400}
+.pos .val{font:600 22px/1.1 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.btns{display:flex;gap:8px;flex-shrink:0}
+.url{font:13px/1.35 ui-monospace,"SF Mono",Menlo,monospace;color:var(--label2);word-break:break-all;margin-top:2px;letter-spacing:0}
+.chev{color:var(--label3);font-size:20px}
+.spin{width:18px;height:18px;border:2px solid var(--fill2);border-top-color:var(--label2);border-radius:50%;animation:r .8s linear infinite;flex-shrink:0}
+@keyframes r{to{transform:rotate(360deg)}}
+.banner{background:var(--group);border-radius:12px;padding:12px 16px;margin-top:12px;font-size:15px;letter-spacing:-.24px;display:flex;gap:10px;align-items:center}
+.banner .ic{color:var(--orange);font-size:20px}
+
+/* HUD */
+.hud{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,8px);
+  background:color-mix(in srgb,var(--group) 80%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+  color:var(--label);padding:12px 18px;border-radius:14px;font-size:15px;font-weight:500;letter-spacing:-.24px;
+  box-shadow:0 8px 30px rgba(0,0,0,.18);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:90vw;text-align:center}
+.hud.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <main>
-<h1><span class="dot" id="dot"></span>Steh auf<small id="desk">–</small></h1>
+<header>
+  <h1>Steh auf</h1>
+  <div class="sub"><i id="dot"></i><span id="desk">Verbinde …</span></div>
+</header>
 
-<div class="banner" id="nopair" hidden>Noch kein Tisch gekoppelt. Unten unter <b>Tisch koppeln</b> starten.</div>
+<div class="banner" id="nopair" hidden><span class="ic">⚠︎</span><span>Noch kein Tisch gekoppelt. Unten unter <b>Tisch</b> nach Tischen suchen.</span></div>
 
-<div class="card">
-  <div class="height"><span class="v" id="h">–</span><span class="u">cm</span></div>
-  <div class="msg" id="msg"></div>
+<div class="hero">
+  <div class="num"><span id="h">–</span><small>cm</small></div>
+  <div class="status" id="msg"></div>
   <div class="jog">
-    <button class="big" id="up">▲ Hoch</button>
-    <button class="big" id="down">▼ Runter</button>
+    <button class="btn tinted" id="up" aria-label="Hoch, gedrückt halten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>Hoch</button>
+    <button class="btn tinted" id="down" aria-label="Runter, gedrückt halten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>Runter</button>
   </div>
-  <div class="mut" style="text-align:center;margin-top:6px">Gedrückt halten zum Fahren</div>
-  <button class="stop" id="stop">STOPP</button>
+  <div class="hint">Zum Fahren gedrückt halten</div>
+  <button class="btn destructive stop" id="stop">Stopp</button>
 </div>
 
-<div class="card">
+<section class="sec">
   <h2>Höhe einstellen</h2>
-  <div class="row">
-    <input id="cm" type="number" inputmode="decimal" step="0.5" placeholder="z. B. 112">
-    <button class="pri" id="go" style="white-space:nowrap">Fahren</button>
-  </div>
-</div>
-
-<div class="card">
-  <h2>Gespeicherte Positionen</h2>
-  <div class="pos">
-    <div class="p"><span>Position 1</span><b id="p1">–</b>
-      <button class="pri sm" data-go="1">Anfahren</button>
-      <button class="sm" data-save="1">Aktuelle Höhe speichern</button>
-      <button class="sm" data-edit="1">cm eingeben</button></div>
-    <div class="p"><span>Position 2</span><b id="p2">–</b>
-      <button class="pri sm" data-go="2">Anfahren</button>
-      <button class="sm" data-save="2">Aktuelle Höhe speichern</button>
-      <button class="sm" data-edit="2">cm eingeben</button></div>
-  </div>
-</div>
-
-<div class="card">
-  <h2>Webhooks (Stream Deck)</h2>
-  <div class="mut">Aufruf per GET oder POST. Vor der Fahrt blinkt die LED rot. Ein zweiter Aufruf während der Fahrt stoppt den Tisch. Antippen kopiert die URL.</div>
-  <div style="margin-top:8px">Position 1<div class="url" id="u1"></div>
-  Position 2<div class="url" id="u2"></div>
-  Stopp<div class="url" id="us"></div></div>
-  <div class="row"><button class="sm" id="newsec">Neuen Schlüssel erzeugen</button></div>
-</div>
-
-<div class="card">
-  <h2>Tisch koppeln</h2>
-  <div class="mut" id="pairinfo">Gekoppelt: <span id="pdesk">–</span></div>
-  <div class="row" style="margin-top:10px;flex-wrap:wrap">
-    <button class="sm" id="scan">Tische suchen</button>
-    <button class="sm" id="forget">Tisch vergessen</button>
-  </div>
-  <div id="scanres" style="margin-top:10px"></div>
-  <div class="mut" id="pairstate" style="margin-top:6px"></div>
-</div>
-
-<div class="card">
-  <details>
-    <summary>Einstellungen</summary>
-    <div style="margin-top:12px">
-      <div class="mut">Warnzeit vor Webhook-Fahrt (Sekunden)</div>
-      <div class="row" style="margin:6px 0 14px"><input id="warn" type="number" min="0" max="15" step="0.5"><button class="sm" id="savewarn">Speichern</button></div>
-      <div class="mut">Kalibrieren: Höhe, die das Bedienteil gerade anzeigt (cm)</div>
-      <div class="row" style="margin:6px 0 6px"><input id="cal" type="number" step="0.1"><button class="sm" id="savecal">Übernehmen</button></div>
-      <div class="mut" id="calinfo"></div>
-      <div class="row" style="margin-top:14px"><button class="sm" id="reboot">Neustart</button></div>
-      <div class="mut" id="sys" style="margin-top:10px"></div>
+  <div class="list">
+    <div class="row">
+      <input class="wide" id="cm" type="number" inputmode="decimal" step="0.5" placeholder="Höhe in cm, z. B. 112">
+      <button class="pill filled" id="go">Fahren</button>
     </div>
-  </details>
-</div>
+  </div>
+</section>
+
+<section class="sec">
+  <h2>Positionen</h2>
+  <div class="list">
+    <div class="row pos"><div class="t"><b>Position 1</b><div class="val" id="p1">–</div></div>
+      <div class="btns"><button class="pill" data-save="1">Sichern</button><button class="pill filled" data-go="1">Anfahren</button></div></div>
+    <div class="row pos"><div class="t"><b>Position 2</b><div class="val" id="p2">–</div></div>
+      <div class="btns"><button class="pill" data-save="2">Sichern</button><button class="pill filled" data-go="2">Anfahren</button></div></div>
+  </div>
+  <div class="foot">„Sichern“ übernimmt die aktuelle Höhe. Zum Eintippen eines Werts auf die Zahl tippen.</div>
+</section>
+
+<section class="sec">
+  <h2>Webhooks</h2>
+  <div class="list">
+    <div class="row action" data-copy="u1"><div class="t"><span>Position 1</span><div class="url" id="u1"></div></div></div>
+    <div class="row action" data-copy="u2"><div class="t"><span>Position 2</span><div class="url" id="u2"></div></div></div>
+    <div class="row action" data-copy="us"><div class="t"><span>Stopp</span><div class="url" id="us"></div></div></div>
+  </div>
+  <div class="foot">Antippen kopiert die URL. Aufruf per GET oder POST. Vor der Fahrt blinkt die LED rot, ein zweiter Aufruf während der Fahrt stoppt den Tisch.</div>
+  <div class="list" style="margin-top:16px">
+    <div class="row action danger" id="newsec">Neuen Schlüssel erzeugen</div>
+  </div>
+</section>
+
+<section class="sec">
+  <h2>Tisch</h2>
+  <div class="list">
+    <div class="row"><div class="t">Gerät</div><div class="v" id="pdesk">–</div></div>
+    <div class="row"><div class="t">Status</div><div class="v" id="pstat">–</div></div>
+    <div class="row action" id="scan"><div class="t">Tische suchen</div><div class="spin" id="scanspin" hidden></div></div>
+  </div>
+  <div class="foot" id="pairstate"></div>
+  <div class="list" id="scanres" style="margin-top:16px" hidden></div>
+  <div class="list" style="margin-top:16px">
+    <div class="row action danger" id="forget">Tisch vergessen</div>
+  </div>
+</section>
+
+<section class="sec">
+  <h2>Einstellungen</h2>
+  <div class="list">
+    <div class="row"><div class="t">Warnzeit vor Webhook-Fahrt</div><input id="warn" type="number" inputmode="decimal" min="0" max="15" step="0.5"><span class="unit">s</span></div>
+    <div class="row"><div class="t">Anzeige am Bedienteil</div><input id="cal" type="number" inputmode="decimal" step="0.1" placeholder="–"><span class="unit">cm</span></div>
+  </div>
+  <div class="foot" id="calinfo"></div>
+</section>
+
+<section class="sec">
+  <h2>Info</h2>
+  <div class="list">
+    <div class="row"><div class="t">Firmware</div><div class="v" id="ver">–</div></div>
+    <div class="row"><div class="t">IP-Adresse</div><div class="v" id="ip">–</div></div>
+    <div class="row"><div class="t">WLAN-Signal</div><div class="v" id="wifi">–</div></div>
+    <div class="row"><div class="t">Läuft seit</div><div class="v" id="up2">–</div></div>
+  </div>
+  <div class="list" style="margin-top:16px">
+    <div class="row action danger" id="reboot">Neu starten</div>
+  </div>
+</section>
 </main>
-<div class="toast" id="toast"></div>
+<div class="hud" id="hud" role="status" aria-live="polite"></div>
 
 <script>
 const $=id=>document.getElementById(id);
-let S={}, jogTimer=null, scanning=false;
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-async function api(path,quiet){try{const r=await fetch(path,{method:'POST'});const j=await r.json();if(!quiet&&j.msg&&j.msg!='ok')toast(j.msg);if(!j.ok&&!quiet)toast(j.msg||'Fehler');return j}catch(e){if(!quiet)toast('Keine Verbindung zum ESP');return{}}}
+let S={},jogTimer=null,scanning=false;
+function hud(t){const e=$('hud');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2000)}
+async function api(path,quiet){try{const r=await fetch(path,{method:'POST'});const j=await r.json();if(!quiet&&j.msg&&j.msg!='ok')hud(j.msg);else if(!j.ok&&!quiet)hud(j.msg||'Fehler');return j}catch(e){if(!quiet)hud('ESP nicht erreichbar');return{}}}
 const cm=mm=>mm>0?(mm/10).toFixed(1).replace('.',','):'–';
+const dur=s=>s<3600?Math.floor(s/60)+' min':s<86400?Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min':Math.floor(s/86400)+' d '+Math.floor(s%86400/3600)+' h';
 
 async function poll(){
   try{
     const r=await fetch('/api/status');S=await r.json();
     $('dot').classList.toggle('on',S.connected);
-    $('desk').textContent=S.connected?(S.desk||'Tisch')+' verbunden':(S.paired?'verbinde …':'nicht gekoppelt');
+    $('desk').textContent=S.connected?(S.desk||'Tisch')+' verbunden':(S.paired?'Verbinde mit '+(S.desk||'Tisch')+' …':'Kein Tisch gekoppelt');
     $('nopair').hidden=S.paired;
     $('h').textContent=S.connected?cm(S.height):'–';
-    const m=$('msg');m.className='msg '+S.state;
-    m.textContent=S.state=='idle'?'':S.msg;
-    $('p1').textContent=cm(S.pos1);$('p2').textContent=cm(S.pos2);
+    const m=$('msg');m.className='status '+S.state;m.textContent=S.state=='idle'?(S.connected?'Bereit':''):S.msg;
+    $('p1').innerHTML=S.pos1?cm(S.pos1)+' <span class="unit" style="font-size:15px">cm</span>':'leer';
+    $('p2').innerHTML=S.pos2?cm(S.pos2)+' <span class="unit" style="font-size:15px">cm</span>':'leer';
     const base=location.origin+'/hook/'+S.secret+'/';
     $('u1').textContent=base+'pos1';$('u2').textContent=base+'pos2';$('us').textContent=base+'stop';
-    $('pdesk').textContent=S.paired?(S.desk||'Tisch')+' ('+S.addr+')':'keiner';
+    $('pdesk').textContent=S.paired?(S.desk||'Tisch'):'keins';
+    $('pstat').textContent=S.connected?'Verbunden':S.paired?'Getrennt':'–';
+    $('pstat').style.color=S.connected?'var(--green)':'';
     if(document.activeElement!==$('warn'))$('warn').value=S.warnMs/1000;
-    $('calinfo').textContent='Rohwert '+S.raw+' · Versatz '+(S.offset/100).toFixed(1)+' cm '+(S.offsetManual?'(manuell)':S.dpgOffset>=0?'(vom Tisch)':'(Standard)');
-    $('sys').textContent='Firmware '+S.version+' · IP '+S.ip+' · WLAN '+S.rssi+' dBm · läuft seit '+Math.floor(S.uptime/60)+' min';
-    const ps=['','Suche läuft …','','Verbinde … jetzt die Bluetooth-Taste am Tisch gedrückt halten, bis die Kopplung bestätigt wird.','Gekoppelt ✓','Kopplung fehlgeschlagen. Bluetooth-Taste am Tisch drücken und erneut versuchen.'];
+    $('calinfo').textContent='Tiefste Stellung '+cm(S.offset/10)+' cm '+(S.offsetManual?'(manuell kalibriert)':S.dpgOffset>=0?'(vom Tisch gemeldet)':'(Schätzwert)')+'. Nur nötig, wenn die Höhe hier nicht mit dem Bedienteil übereinstimmt.';
+    $('ver').textContent=S.version;$('ip').textContent=S.ip;$('wifi').textContent=S.rssi+' dBm';$('up2').textContent=dur(S.uptime);
+    const ps=['','Suche läuft …','','Verbinde … Jetzt die Bluetooth-Taste am Tisch gedrückt halten, bis die Kopplung bestätigt wird.','Gekoppelt.','Kopplung fehlgeschlagen. Bluetooth-Taste am Tisch drücken und erneut versuchen.'];
     $('pairstate').textContent=ps[S.pair]||'';
+    $('scanspin').hidden=!(S.pair==1||S.pair==3);
     if(S.pair==2&&scanning){scanning=false;loadScan()}
   }catch(e){$('dot').classList.remove('on');$('desk').textContent='ESP nicht erreichbar'}
 }
@@ -158,6 +232,7 @@ setInterval(poll,500);poll();
 function jogStart(dir,btn){
   if(jogTimer)return;
   btn.classList.add('held');
+  if(navigator.vibrate)navigator.vibrate(10);
   const send=()=>fetch('/api/jog?dir='+dir,{method:'POST'}).catch(()=>{});
   send();jogTimer=setInterval(send,250);
 }
@@ -167,40 +242,43 @@ function jogEnd(){
   document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'));
   fetch('/api/stop',{method:'POST'}).catch(()=>{});
 }
-for(const [id,dir] of [['up','up'],['down','down']]){
-  const b=$(id);
+for(const dir of ['up','down']){
+  const b=$(dir);
   b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);jogStart(dir,b)});
-  b.addEventListener('pointerup',jogEnd);b.addEventListener('pointercancel',jogEnd);b.addEventListener('lostpointercapture',jogEnd);
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,jogEnd));
   b.addEventListener('contextmenu',e=>e.preventDefault());
 }
 window.addEventListener('blur',jogEnd);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)jogEnd()});
 
 $('stop').onclick=()=>api('/api/stop');
-$('go').onclick=()=>{const v=parseFloat($('cm').value.replace(',','.'));if(!v)return toast('Höhe eingeben');api('/api/goto?cm='+v)};
+$('go').onclick=()=>{const v=parseFloat($('cm').value.replace(',','.'));if(!v)return hud('Höhe eingeben');$('cm').blur();api('/api/goto?cm='+v)};
 $('cm').addEventListener('keydown',e=>{if(e.key=='Enter')$('go').click()});
-document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const n=b.dataset.go;if(!S['pos'+n])return toast('Position '+n+' ist leer');api('/api/goto?pos='+n)});
-document.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{if(!S.connected)return toast('Tisch nicht verbunden');api('/api/save?pos='+b.dataset.save)});
-document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const n=b.dataset.edit;const v=prompt('Position '+n+' in cm',S['pos'+n]?(S['pos'+n]/10):'');if(v)api('/api/save?pos='+n+'&cm='+parseFloat(v.replace(',','.')))});
-document.querySelectorAll('.url').forEach(e=>e.onclick=()=>{navigator.clipboard?.writeText(e.textContent).then(()=>toast('Kopiert'),()=>toast('Kopieren nicht möglich'))});
-$('newsec').onclick=()=>{if(confirm('Neuen Schlüssel erzeugen? Die alten Webhook-URLs funktionieren dann nicht mehr.'))api('/api/settings?newsecret=1')};
-$('savewarn').onclick=()=>api('/api/settings?warn='+Math.round(parseFloat($('warn').value.replace(',','.'))*1000)).then(()=>toast('Gespeichert'));
-$('savecal').onclick=()=>{const v=$('cal').value.replace(',','.');if(!v)return;api('/api/settings?cal='+v).then(j=>{if(j.ok)toast('Kalibriert')})};
-$('reboot').onclick=()=>{if(confirm('ESP neu starten?'))api('/api/reboot')};
-$('forget').onclick=()=>{if(confirm('Gekoppelten Tisch vergessen?'))api('/api/forget')};
-$('scan').onclick=async()=>{$('scanres').innerHTML='';scanning=true;await api('/api/scan',true)};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const n=b.dataset.go;if(!S['pos'+n])return hud('Position '+n+' ist leer');api('/api/goto?pos='+n)});
+document.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{if(!S.connected)return hud('Tisch nicht verbunden');api('/api/save?pos='+b.dataset.save)});
+['p1','p2'].forEach((id,i)=>{$(id).style.cursor='pointer';$(id).onclick=()=>{const n=i+1;const v=prompt('Position '+n+' in cm',S['pos'+n]?String(S['pos'+n]/10).replace('.',','):'');if(v)api('/api/save?pos='+n+'&cm='+parseFloat(v.replace(',','.')))}});
+document.querySelectorAll('[data-copy]').forEach(r=>r.onclick=()=>{const t=$(r.dataset.copy).textContent;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>hud('URL kopiert'),()=>{prompt('URL kopieren:',t)})});
+$('newsec').onclick=()=>{if(confirm('Neuen Schlüssel erzeugen?\nDie bisherigen Webhook-URLs funktionieren danach nicht mehr.'))api('/api/settings?newsecret=1').then(()=>hud('Neuer Schlüssel erzeugt'))};
+$('warn').addEventListener('change',()=>api('/api/settings?warn='+Math.round(parseFloat($('warn').value.replace(',','.'))*1000),true).then(()=>{$('warn').blur();hud('Gespeichert')}));
+$('cal').addEventListener('change',()=>{const v=$('cal').value.replace(',','.');if(!v)return;if(!confirm('Kalibrieren auf '+v.replace('.',',')+' cm?'))return;api('/api/settings?cal='+v,true).then(j=>{$('cal').value='';$('cal').blur();hud(j.ok?'Kalibriert':(j.msg||'Fehler'))})});
+$('reboot').onclick=()=>{if(confirm('ESP neu starten?'))api('/api/reboot').then(()=>hud('Startet neu …'))};
+$('forget').onclick=()=>{if(confirm('Gekoppelten Tisch vergessen?\nDanach muss er neu gekoppelt werden.'))api('/api/forget')};
+$('scan').onclick=async()=>{$('scanres').hidden=true;$('scanres').innerHTML='';scanning=true;await api('/api/scan',true)};
 async function loadScan(){
   const r=await fetch('/api/scanresult');const list=await r.json();
   list.sort((a,b)=>(b.likely-a.likely)||(b.rssi-a.rssi));
-  const el=$('scanres');el.innerHTML='';
-  if(!list.length){el.innerHTML='<div class="mut">Nichts gefunden.</div>';return}
+  const el=$('scanres');el.innerHTML='';el.hidden=false;
+  if(!list.length){el.innerHTML='<div class="row"><div class="t" style="color:var(--label2)">Keine Geräte gefunden</div></div>';return}
   for(const d of list){
-    const row=document.createElement('div');row.className='dev';
-    const name=document.createElement('div');name.innerHTML='<b></b><div class="mut"></div>';
-    name.querySelector('b').textContent=d.name+(d.likely?' ★':'');name.querySelector('.mut').textContent=d.addr+' · '+d.rssi+' dBm';
-    const b=document.createElement('button');b.className='sm pri';b.textContent='Koppeln';
-    b.onclick=()=>{toast('Jetzt die Bluetooth-Taste am Tisch drücken');api('/api/pair?addr='+d.addr+'&name='+encodeURIComponent(d.name),true);el.innerHTML=''};
-    row.append(name,b);el.append(row);
+    const row=document.createElement('div');row.className='row action';
+    const t=document.createElement('div');t.className='t';
+    const n=document.createElement('div');n.style.color='var(--label)';n.textContent=d.name+(d.likely?'  ·  Tisch':'');
+    const s=document.createElement('div');s.className='d';s.textContent=d.addr+'  ·  '+d.rssi+' dBm';
+    t.append(n,s);const c=document.createElement('span');c.className='chev';c.textContent='›';
+    row.append(t,c);
+    row.onclick=()=>{hud('Jetzt die Bluetooth-Taste am Tisch drücken');api('/api/pair?addr='+d.addr+'&name='+encodeURIComponent(d.name),true);el.hidden=true};
+    el.append(row);
   }
 }
 </script>
