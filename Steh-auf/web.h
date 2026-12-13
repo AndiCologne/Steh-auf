@@ -91,7 +91,7 @@ button:disabled{opacity:.35}
 input{font:inherit;letter-spacing:inherit;color:var(--label);background:none;border:0;outline:none;text-align:right;width:110px;min-width:0;padding:8px 0}
 input::placeholder{color:var(--label3)}
 input.wide{text-align:left;flex:1;width:auto}
-.unit{color:var(--label2)}.unit.act{color:var(--blue);cursor:pointer;margin-right:12px}
+.unit{color:var(--label2)}
 .pos b{font-weight:400}
 .pos .val{font:600 22px/1.1 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .btns{display:flex;gap:8px;flex-shrink:0}
@@ -192,7 +192,8 @@ input.wide{text-align:left;flex:1;width:auto}
   <h2>Einstellungen</h2>
   <div class="list">
     <div class="row"><div class="t">Dunkelmodus</div><label class="sw"><input type="checkbox" id="dark" role="switch" aria-label="Dunkelmodus"><span></span></label></div>
-    <div class="row"><div class="t">Warnton vor Webhook-Fahrt</div><span class="unit act" id="beeptest" role="button">Test</span><label class="sw"><input type="checkbox" id="beep" role="switch" aria-label="Warnton"><span></span></label></div>
+    <div class="row"><div class="t">Warnton vor Webhook-Fahrt</div><label class="sw"><input type="checkbox" id="beep" role="switch" aria-label="Warnton"><span></span></label></div>
+    <div class="row action" id="beeptest" role="button"><div class="t">Warnton testen</div></div>
     <div class="row"><div class="t">Warnzeit vor Webhook-Fahrt</div><input id="warn" type="number" inputmode="decimal" min="0" max="15" step="0.5"><span class="unit">s</span></div>
     <div class="row"><div class="t">Anzeige am Bedienteil</div><input id="cal" type="number" inputmode="decimal" step="0.1" placeholder="–"><span class="unit">cm</span></div>
   </div>
@@ -289,7 +290,7 @@ document.querySelectorAll('[data-copy]').forEach(r=>r.onclick=()=>{const t=$(r.d
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>hud('URL kopiert'),()=>{prompt('URL kopieren:',t)})});
 $('newsec').onclick=()=>{if(confirm('Neuen Schlüssel erzeugen?\nDie bisherigen Webhook-URLs funktionieren danach nicht mehr.'))api('/api/settings?newsecret=1').then(()=>hud('Neuer Schlüssel erzeugt'))};
 $('beep').addEventListener('change',()=>api('/api/settings?beep='+($('beep').checked?1:0),true).then(()=>hud('Gespeichert')));
-$('beeptest').addEventListener('click',()=>api('/api/beep',true));
+$('beeptest').addEventListener('click',()=>api('/api/beep',true).then(j=>hud(j.ok?'Piep':'ESP nicht erreichbar')));
 $('warn').addEventListener('change',()=>api('/api/settings?warn='+Math.round(parseFloat($('warn').value.replace(',','.'))*1000),true).then(()=>{$('warn').blur();hud('Gespeichert')}));
 $('cal').addEventListener('change',()=>{const v=$('cal').value.replace(',','.');if(!v)return;if(!confirm('Kalibrieren auf '+v.replace('.',',')+' cm?'))return;api('/api/settings?cal='+v,true).then(j=>{$('cal').value='';$('cal').blur();hud(j.ok?'Kalibriert':(j.msg||'Fehler'))})});
 $('reboot').onclick=()=>{if(confirm('ESP neu starten?'))api('/api/reboot').then(()=>hud('Startet neu …'))};

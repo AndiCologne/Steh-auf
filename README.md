@@ -20,6 +20,7 @@ mit einer Weboberfläche im iOS-Stil und mit Webhooks, die man z. B. auf Stream-
 - **Zwei Positionen** speichern (aktuelle Höhe übernehmen oder Wert eintippen)
 - **Webhooks** mit geheimem Schlüssel in der URL, z. B. für das Stream Deck
 - **Warnsignal** vor Webhook-Fahrten: die RGB-LED blinkt 3 s rot (einstellbar), dann orange während der Fahrt
+- **Warnton** (optional): ein kleiner Piezo-Summer piept im Takt der roten LED, abschaltbar und mit Test-Knopf in der Oberfläche
 - **Sicherheit**: Die Kollisionserkennung der Linak-Steuerung bleibt aktiv. Hält der Tisch unterwegs an, bricht der ESP die Fahrt ab und versucht es nicht erneut.
 - **Kopplung** mit dem Tisch direkt in der Weboberfläche
 - Höhe in cm wie am Bedienteil (der Versatz wird von der Steuerung gelesen, optional manuell kalibrierbar)
@@ -38,8 +39,68 @@ mit einer Weboberfläche im iOS-Stil und mit Webhooks, die man z. B. auf Stream-
 
 - ESP32-S3-DevKit (getestet: N16R8 mit WS2812-RGB-LED an GPIO48)
 - Schreibtisch mit Linak-DPG-Bluetooth-Steuerung (Gerät meldet sich als „DPG“, Hersteller „LINAK A/S“)
+- optional: **passiver Piezo-Summer** für den Warnton (z. B. KEPO, unter 1 €) und 2 Steckkabel (Dupont, Buchse auf Buchse)
 
-Sonst nichts: kein Eingriff in den Tisch, keine Kabel zum Tisch.
+Kein Eingriff in den Tisch, keine Kabel zum Tisch.
+
+## Warnton anschließen (Schritt für Schritt)
+
+Für den Warnton braucht man nur **zwei Kabel**, kein Löten, keine weiteren Bauteile.
+
+**1. Den richtigen Summer erkennen.** Es gibt zwei Sorten Piezo-Summer, die gleich aussehen:
+
+| | aktiver Summer | passiver Summer (wird hier gebraucht) |
+|---|---|---|
+| Unterseite | meist geschlossen, oft mit Aufkleber | oft offen, man sieht eine kleine Platine |
+| Test: Beine kurz an 3 V (z. B. 2 AA-Batterien) halten | piept | **bleibt still** oder knackt nur |
+
+Ein aktiver Summer funktioniert zur Not auch, piept dann aber immer in seiner festen Tonhöhe.
+
+**2. Die Pins am ESP32 finden.** Die Zahlen neben den Pins sind die GPIO-Nummern. Benötigt werden:
+
+- **4** = GPIO4, gibt das Tonsignal aus
+- **G** oder **GND** = Masse (gibt es mehrfach, jeder davon geht)
+
+Beim ESP32-S3-DevKitC-1 und den meisten Nachbauten sieht das so aus (USB-Buchsen unten):
+
+```
+                ┌────────────┐
+          3V3 ──┤ ●        ● ├── G    ← GND
+          3V3 ──┤ ●        ● ├── TX
+          RST ──┤ ●        ● ├── RX
+GPIO4 →     4 ──┤ ●        ● ├── 1
+            5 ──┤ ●        ● ├── 2
+            6 ──┤ ●        ● ├── 42
+           …    │    …       │   …
+           5V ──┤ ●        ● ├── G
+GND   →     G ──┤ ●        ● ├── G
+                └──┬─────┬───┘
+                  USB   USB
+```
+
+Bei anderen Boards kann die Reihenfolge abweichen. Entscheidend ist die **Beschriftung** auf der Platine, nicht die Position.
+
+**3. Verbinden.**
+
+```
+   ESP32-S3                    Piezo-Summer
+  ┌─────────┐                    ┌─────┐
+  │   4  ●──┼──── Kabel 1 ───────┤  +  │
+  │         │                    │     │
+  │   G  ●──┼──── Kabel 2 ───────┤  –  │
+  └─────────┘                    └─────┘
+```
+
+- Hat der Summer ein **+** oder ein längeres Bein, kommt das an **4**. Sind beide Beine gleich lang und unbeschriftet, ist die Richtung egal.
+- **Nicht** an **3V3** oder **5V** anschließen: Dann piept nichts. Beschädigt wird dabei aber nichts.
+- Ein normaler **Lautsprecher** (z. B. 8 Ω) darf **nicht** direkt an den Pin. Er zieht zu viel Strom und kann den ESP beschädigen. Dafür braucht man einen Verstärker (z. B. MAX98357A).
+
+**4. Testen.** In der Weboberfläche unter *Einstellungen → Warnton testen* tippen. Alternativ im Browser
+`http://steh-auf.local/api/beep` aufrufen.
+
+**5. Tonhöhe anpassen (optional).** Jeder Piezo ist bei einer bestimmten Frequenz am lautesten (oft 2–4 kHz). Probehören:
+`http://steh-auf.local/api/beep?hz=3000&ms=600`, dann mit anderen Werten wiederholen. Den lautesten Wert dauerhaft speichern:
+`http://steh-auf.local/api/settings?beephz=3500` (Standard: 3500 Hz).
 
 ## Einrichtung
 
@@ -76,12 +137,12 @@ http://<ESP-IP>/hook/<schlüssel>/status   Status als JSON
   Die eingebaute Aktion „Website“ öffnet nur den Browser.
 - Tipp: Dem ESP im Router eine feste IP geben und diese statt `steh-auf.local` verwenden.
 
-## LED
+## LED und Warnton
 
 | Farbe | Bedeutung |
 |---|---|
 | dunkelgrün | bereit, Tisch verbunden |
-| rot blinkend | Warnung: Tisch fährt gleich (Webhook) |
+| rot blinkend | Warnung: Tisch fährt gleich (Webhook); der Summer piept im selben Takt |
 | orange | Tisch fährt |
 | grün | angekommen |
 | magenta blinkend | Fahrt abgebrochen (Hindernis, Endlage, Verbindung verloren) |
@@ -98,6 +159,8 @@ http://<ESP-IP>/hook/<schlüssel>/status   Status als JSON
 | `/api/stop` | Stopp |
 | `/api/save?pos=1[&cm=112]` | Position speichern (ohne `cm`: aktuelle Höhe) |
 | `/api/settings?warn=3000` / `?cal=73.3` / `?newsecret=1` | Warnzeit (ms), Kalibrierung, neuer Webhook-Schlüssel |
+| `/api/settings?beep=1\|0` / `?beephz=3500` | Warnton an/aus, Tonhöhe (Hz) |
+| `/api/beep[?hz=3000&ms=600]` | Testton (Standard: eingestellte Tonhöhe, 400 ms) |
 | `/api/scan`, `/api/scanresult`, `/api/pair?addr=…`, `/api/forget` | Kopplung |
 | `/api/log`, `/api/raw?ch=control\|target\|dpg&hex=…` | Diagnose |
 
@@ -122,7 +185,6 @@ Neue Geräte nimmt die Steuerung nur an, solange ihre Bluetooth-Taste aktiv ist.
 
 ## Geplant
 
-- Akustisches Signal vor der Fahrt (Platzhalter `signalEvent()` in der Firmware)
 - Home-Assistant-Anbindung per MQTT
 
 ## Lizenz
